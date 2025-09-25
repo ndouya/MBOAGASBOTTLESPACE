@@ -1,0 +1,146 @@
+### Demo Flow: end-to-end showcase
+# Copy this file into an HTTP client-enabled IDE and execute step-by-step.
+# Replace placeholders like {{TOKEN}} and IDs as you go.
+
+### 1) Health
+GET http://localhost:5000/health
+
+### 2) Admin Login (Your Admin)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "armelndouya@gmail.com",
+  "password": "Ndouyakube11"
+}
+
+### 3) (Optional) List suppliers (Admin only)
+GET http://localhost:5000/api/users?userType=SUPPLIER&page=1&limit=10
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+### 4) Supplier Login (example: supplier1)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "supplier1@example.com",
+  "password": "password123"
+}
+
+### 5) Supplier: Create a product
+POST http://localhost:5000/api/supplier/products
+Content-Type: application/json
+Authorization: Bearer {{SUPPLIER_TOKEN}}
+
+{
+  "name": "12.5kg Gas Cylinder (Demo)",
+  "description": "Standard 12.5kg cylinder",
+  "price": 9000,
+  "imageUrl": ""
+}
+
+### 6) Supplier: List products to get productId
+GET http://localhost:5000/api/supplier/products
+Authorization: Bearer {{SUPPLIER_TOKEN}}
+
+### 7) Customer Login (example: customer1)
+POST http://localhost:5000/api/customer/login
+Content-Type: application/json
+
+{
+  "email": "customer1@example.com",
+  "password": "password123"
+}
+
+### 8) Customer: Browse products (public catalog for customer app)
+GET http://localhost:5000/api/customer/products
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+### 9) Customer: Place order (replace {{PRODUCT_ID}})
+POST http://localhost:5000/api/customer/orders
+Content-Type: application/json
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+{
+  "productId": "{{PRODUCT_ID}}",
+  "quantity": 1,
+  "deliveryAddress": "Bastos, Yaoundé"
+}
+
+### 10) Customer: Track order (replace {{ORDER_ID}})
+GET http://localhost:5000/api/customer/orders/{{ORDER_ID}}/track
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+### 11) Delivery Agent Login (example: agent1)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "agent1@example.com",
+  "password": "password123"
+}
+
+### 12) Agent: Update location (near Yaoundé)
+POST http://localhost:5000/api/location/update-location
+Content-Type: application/json
+Authorization: Bearer {{AGENT_TOKEN}}
+
+{
+  "latitude": 3.8500,
+  "longitude": 11.5040
+}
+
+### 13) Agent: Accept the job (replace {{ORDER_ID}})
+POST http://localhost:5000/api/agent/jobs/{{ORDER_ID}}/accept
+Authorization: Bearer {{AGENT_TOKEN}}
+
+### 14) Agent: Update order status to PREPARING
+PUT http://localhost:5000/api/agent/orders/{{ORDER_ID}}/status
+Content-Type: application/json
+Authorization: Bearer {{AGENT_TOKEN}}
+
+{
+  "status": "PREPARING"
+}
+
+### 15) Agent: Update order status to OUT_FOR_DELIVERY
+PUT http://localhost:5000/api/agent/orders/{{ORDER_ID}}/status
+Content-Type: application/json
+Authorization: Bearer {{AGENT_TOKEN}}
+
+{
+  "status": "OUT_FOR_DELIVERY"
+}
+
+### 16) Customer: Track order again (should show IN_TRANSIT)
+GET http://localhost:5000/api/customer/orders/{{ORDER_ID}}/track
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+### 17) Agent: Update order status to DELIVERED
+PUT http://localhost:5000/api/agent/orders/{{ORDER_ID}}/status
+Content-Type: application/json
+Authorization: Bearer {{AGENT_TOKEN}}
+
+{
+  "status": "DELIVERED"
+}
+
+### 18) Location: Geocode an address (OSM-backed)
+POST http://localhost:5000/api/location/geocode
+Content-Type: application/json
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+{
+  "address": "Bastos, Yaoundé",
+  "countryCode": "CM"
+}
+
+### 19) Location: Reverse geocode a point (OSM-backed)
+POST http://localhost:5000/api/location/reverse-geocode
+Content-Type: application/json
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+{
+  "latitude": 3.8480,
+  "longitude": 11.5021
+}

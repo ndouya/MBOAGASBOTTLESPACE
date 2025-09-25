@@ -1,0 +1,296 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum OrderStatusType {
+  PENDING
+  CONFIRMED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentMethod {
+  MOBILE_MONEY
+  CASH_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ChatType {
+  CUSTOMER_SUPPLIER
+  CUSTOMER_DELIVERY
+  ADMIN_USER
+}
+
+enum UserType {
+  CUSTOMER
+  ADMIN
+  SUPPLIER
+  DELIVERY_AGENT
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  ERROR
+  SUCCESS
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+}
+
+// User table - Base user model
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  password     String
+  name         String
+  phoneNumber  String   @map("phone_number")
+  address      String?
+  userType     UserType @map("user_type")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  customer       Customer?
+  admin          Admin?
+  supplier       Supplier?
+  deliveryAgent  DeliveryAgent?
+  sentMessages   Message[]       @relation("MessageSender")
+  notifications  Notification[]
+  chatsAsUser1   Chat[]          @relation("ChatUser1")
+  chatsAsUser2   Chat[]          @relation("ChatUser2")
+
+  @@map("users")
+}
+
+// Customer table - extends User
+model Customer {
+  id        String  @id @default(cuid())
+  userId    String  @unique @map("user_id")
+  latitude  Float?
+  longitude Float?
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders   Order[]
+  ratings  Rating[]
+
+  @@map("customers")
+}
+
+// Admin table - extends User
+model Admin {
+  id     String @id @default(cuid())
+  userId String @unique @map("user_id")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+// Supplier table - extends User
+model Supplier {
+  id              String   @id @default(cuid())
+  userId          String   @unique @map("user_id")
+  companyName     String   @map("company_name")
+  businessLicense String?  @map("business_license")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products Product[]
+  ratings  Rating[]
+
+  @@map("suppliers")
+}
+
+// Delivery Agent table - extends User
+model DeliveryAgent {
+  id                   String    @id @default(cuid())
+  userId               String    @unique @map("user_id")
+  vehicleInfo          String?   @map("vehicle_info")
+  licenseNumber        String?   @map("license_number")
+  isActive             Boolean   @default(true) @map("is_active")
+  isAvailable          Boolean   @default(true) @map("is_available")
+  currentLatitude      Float?    @map("current_latitude")
+  currentLongitude     Float?    @map("current_longitude")
+  lastLocationUpdate   DateTime? @map("last_location_update")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@map("delivery_agents")
+}
+
+// Product table
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  price       Float
+  imageUrl    String?  @map("image_url")
+  supplierId  String   @map("supplier_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  supplier   Supplier    @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+// Order table
+model Order {
+  id              String          @id @default(cuid())
+  customerId      String          @map("customer_id")
+  deliveryAgentId String?         @map("delivery_agent_id")
+  orderStatus     OrderStatusType @default(PENDING) @map("order_status")
+  totalPrice      Float           @map("total_price")
+  deliveryAddress String          @map("delivery_address")
+  notes           String?
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  deliveryAgent DeliveryAgent? @relation(fields: [deliveryAgentId], references: [id])
+  orderItems    OrderItem[]
+  payment       Payment?
+  ratings       Rating[]
+
+  @@map("orders")
+}
+
+// Order Items (junction table for Order and Product)
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String @map("order_id")
+  productId  String @map("product_id")
+  quantity   Int
+  unitPrice  Float  @map("unit_price")
+  totalPrice Float  @map("total_price")
+
+  // Relations
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+// Payment table
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @unique @map("order_id")
+  amount        Float
+  paymentMethod PaymentMethod @map("payment_method")
+  status        PaymentStatus @default(PENDING)
+  campayRef     String?       @map("campay_ref") // Campay transaction reference
+  paymentDate   DateTime?     @map("payment_date")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+// Rating table
+model Rating {
+  id          String   @id @default(cuid())
+  customerId  String   @map("customer_id")
+  supplierId  String   @map("supplier_id")
+  orderId     String   @map("order_id")
+  ratingValue Int      @map("rating_value")
+  comment     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, orderId])
+  @@map("ratings")
+}
+
+// Chat table
+model Chat {
+  id        String   @id @default(cuid())
+  user1Id   String   @map("user1_id")
+  user2Id   String   @map("user2_id")
+  chatType  ChatType @map("chat_type")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user1    User      @relation("ChatUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2    User      @relation("ChatUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([user1Id, user2Id])
+  @@map("chats")
+}
+
+// Message table
+model Message {
+  id          String      @id @default(cuid())
+  chatId      String      @map("chat_id")
+  senderId    String      @map("sender_id")
+  content     String
+  messageType MessageType @default(TEXT) @map("message_type")
+  isRead      Boolean     @default(false) @map("is_read")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  // Relations
+  chat   Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+// Notification table
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String           @map("user_id")
+  message    String
+  type       NotificationType @default(INFO)
+  isRead     Boolean          @default(false) @map("is_read")
+  isArchived Boolean          @default(false) @map("is_archived")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}

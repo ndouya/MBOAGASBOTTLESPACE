@@ -1,0 +1,177 @@
+### Health
+GET http://localhost:5000/health
+
+### Admin Login
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "armelndouya@gmail.com",
+  "password": "Ndouyakube11"
+}
+
+### Get Users (Admin token required)
+GET http://localhost:5000/api/users
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+### Create Admin User (Admin token required)
+POST http://localhost:5000/api/users
+Content-Type: application/json
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+{
+  "name": "Armel NDOUYA",
+  "email": "armelndouya@gmail.com",
+  "password": "Ndouyakube11",
+  "phoneNumber": "+237657511661",
+  "userType": "ADMIN"
+}
+
+### Supplier Register
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "chris001@gmail.com",
+  "password": "password123",
+  "name": "christian",
+  "phoneNumber": "+237675916788",
+  "userType": "SUPPLIER",
+  "companyName": "chris sarl",
+  "businessLicense": "BL-2025-0099"
+}
+
+### Supplier Login
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "chris001@gmail.com",
+  "password": "password123"
+}
+
+### Supplier Profile
+GET http://localhost:5000/api/supplier/profile
+Authorization: Bearer {{SUPPLIER_TOKEN}}
+
+### Supplier Create Product
+POST http://localhost:5000/api/supplier/products
+Content-Type: application/json
+Authorization: Bearer {{SUPPLIER_TOKEN}}
+
+{
+  "name": "6kg Gas Cylinder",
+  "description": "Standard 6kg cylinder",
+  "price": 3200,
+  "imageUrl": ""
+}
+
+### Supplier List Products
+GET http://localhost:5000/api/supplier/products
+Authorization: Bearer {{SUPPLIER_TOKEN}}
+
+### Customer Register
+POST http://localhost:5000/api/customer/register
+Content-Type: application/json
+
+{
+  "name": "Alice Customer",
+  "phone_number": "+237675674373",
+  "email": "alice001@gmail.com",
+  "password": "alice123",
+  "address": "Yaoundé, Cameroon",
+  "latitude": 3.8480,
+  "longitude": 11.5021
+}
+
+### Customer Login (email)
+POST http://localhost:5000/api/customer/login
+Content-Type: application/json
+
+{
+  "email": "alice001@gmail.com",
+  "password": "alice123"
+}
+
+### Customer Products
+GET http://localhost:5000/api/customer/products
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+### Customer Place Order (replace productId)
+POST http://localhost:5000/api/customer/orders
+Content-Type: application/json
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+{
+  "productId": "{{PRODUCT_ID}}",
+  "quantity": 1,
+  "deliveryAddress": "Bastos, Yaoundé"
+}
+
+### Customer Track Order (replace orderId)
+GET http://localhost:5000/api/customer/orders/{{ORDER_ID}}/track
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+### Delivery Agent Register
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "adeline001@gmail.com",
+  "password": "ade123",
+  "name": "Agent adeline",
+  "phoneNumber": "+237678830204",
+  "userType": "DELIVERY_AGENT"
+}
+
+### Delivery Agent Login
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "adeline001@gmail.com",
+  "password": "ade123"
+}
+
+### Delivery Agent Update Location
+POST http://localhost:5000/api/location/update-location
+Content-Type: application/json
+Authorization: Bearer {{AGENT_TOKEN}}
+
+{
+  "latitude": 3.85,
+  "longitude": 11.51
+}
+
+### Delivery Agent Accept Job (replace ORDER_ID)
+POST http://localhost:5000/api/agent/jobs/{{ORDER_ID}}/accept
+Authorization: Bearer {{AGENT_TOKEN}}
+
+### Delivery Agent Update Order Status to PREPARING
+PUT http://localhost:5000/api/agent/orders/{{ORDER_ID}}/status
+Content-Type: application/json
+Authorization: Bearer {{AGENT_TOKEN}}
+
+{
+  "status": "PREPARING"
+}
+
+### Geocode (OSM)
+POST http://localhost:5000/api/location/geocode
+Content-Type: application/json
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+{
+  "address": "Bastos, Yaoundé",
+  "countryCode": "CM"
+}
+
+### Reverse Geocode (OSM)
+POST http://localhost:5000/api/location/reverse-geocode
+Content-Type: application/json
+Authorization: Bearer {{CUSTOMER_TOKEN}}
+
+{
+  "latitude": 3.8480,
+  "longitude": 11.5021
+}

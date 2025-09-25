@@ -1,0 +1,47 @@
+# Node
+**/node_modules/
+**/.pnp
+.pnp.cjs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Env
+.env
+.env.*
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Expo/React Native
+**/.expo/
+**/.expo-shared/
+**/android/.gradle/
+**/android/app/build/
+**/ios/build/
+**/ios/Pods/
+
+# Web builds
+**/build/
+**/dist/
+**/.next/
+**/.vercel/
+**/.cache/
+**/.nuxt/
+
+# Coverage
+**/coverage/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Prisma
+backend/prisma/dev.db*
+
+# Misc
+*.local
+*.log
