@@ -1,0 +1,206 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  password      String?  // For authentication
+  name          String?
+  phone         String?
+  role          UserRole @default(CLIENT)
+  address       String?
+  city          String?
+  latitude      Float?   // For location-based matching
+  longitude     Float?   // For location-based matching
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  clientOrders  Order[]  @relation("ClientOrders")
+  supplier      Supplier?
+  
+  @@map("users")
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  logo        String?
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  products    Product[]
+  suppliers   Supplier[]
+  
+  @@map("brands")
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  brandId     String
+  name        String
+  size        Float       // in kg
+  type        ProductType
+  priceFull   Int         // price in FCFA for full bottle
+  priceEmpty  Int         // price in FCFA for empty bottle exchange
+  description String?
+  image       String?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  // Relations
+  brand            Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  orderItems       OrderItem[]
+  supplierProducts SupplierProduct[]
+  
+  @@index([brandId])
+  @@map("products")
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  clientId      String
+  supplierId    String
+  status        OrderStatus @default(PENDING)
+  totalAmount   Int
+  deliveryFee   Int         @default(0)
+  deliveryAddress String?
+  notes           String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // Relations
+  client        User        @relation("ClientOrders", fields: [clientId], references: [id], onDelete: Cascade)
+  supplier      Supplier    @relation("SupplierOrders", fields: [supplierId], references: [id], onDelete: Cascade)
+  orderItems    OrderItem[]
+  delivery      Delivery?
+  
+  @@index([clientId])
+  @@index([supplierId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  productId   String
+  quantity    Int
+  unitPrice   Int
+  totalPrice  Int
+  isExchange  Boolean @default(false)
+  
+  // Relations
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id])
+  
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Delivery {
+  id              String         @id @default(cuid())
+  orderId         String         @unique
+  deliveryAgentId String?
+  status          DeliveryStatus @default(ASSIGNED)
+  pickupAddress   String?
+  deliveryAddress String?
+  pickupTime      DateTime?
+  deliveryTime    DateTime?
+  notes           String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  
+  // Relations
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  @@index([orderId])
+  @@index([deliveryAgentId])
+  @@map("deliveries")
+}
+
+model Supplier {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  companyName String
+  brandId     String?  // Suppliers can be associated with specific brands
+  latitude    Float?   // Supplier location for distance calculation
+  longitude   Float?   // Supplier location for distance calculation
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brand            Brand?            @relation(fields: [brandId], references: [id])
+  orders           Order[]           @relation("SupplierOrders")
+  supplierProducts SupplierProduct[]
+  
+  @@index([brandId])
+  @@map("suppliers")
+}
+
+model SupplierProduct {
+  id         String   @id @default(cuid())
+  supplierId String
+  productId  String
+  stock      Int      @default(0)
+  price      Int?     // Custom price override
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  // Relations
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@unique([supplierId, productId])
+  @@index([supplierId])
+  @@index([productId])
+  @@map("supplier_products")
+}
+
+enum UserRole {
+  CLIENT
+  SUPPLIER
+  ADMIN
+  DELIVERY_AGENT
+}
+
+enum ProductType {
+  FULL_BOTTLE
+  EMPTY_BOTTLE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY_FOR_DELIVERY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+}
