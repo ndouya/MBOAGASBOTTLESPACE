@@ -1,0 +1,290 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  SUPPLIER
+  DELIVERY_AGENT
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  ASSIGNED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+  BANK_TRANSFER
+}
+
+enum ProductType {
+  FULL_BOTTLE
+  EMPTY_BOTTLE_EXCHANGE
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String
+  role          UserRole
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  customerOrders     Order[]            @relation("CustomerOrders")
+  supplierOrders     Order[]            @relation("SupplierOrders")
+  deliveries         Delivery[]
+  addresses          Address[]
+  supplierInventory  Inventory[]
+  notifications      Notification[]
+  reviews            Review[]
+  promoCodeUsages    PromoCodeUsage[]
+
+  @@map("users")
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  name        String
+  brand       String      // TRADEX, TOTAL, OILIBYA, CAMGAZ, SCTM
+  type        ProductType
+  size        String      // 6kg, 12kg, 13kg, 15kg, 35kg, 38kg
+  price       Int         // Price in FCFA
+  description String?     @db.Text
+  imageUrl    String?     // Product image URL
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  orderItems  OrderItem[]
+  inventory   Inventory[]
+
+  @@map("products")
+}
+
+model Inventory {
+  id         String   @id @default(uuid())
+  supplierId String
+  productId  String
+  quantity   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  supplier   User     @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierId, productId])
+  @@map("inventory")
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  orderNumber     String        @unique
+  customerId      String
+  supplierId      String?
+  deliveryAddressId String
+  status          OrderStatus   @default(PENDING)
+  totalAmount     Int           // Total in FCFA
+  paymentStatus   PaymentStatus @default(PENDING)
+  paymentMethod   PaymentMethod @default(CASH)
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  customer        User             @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Cascade)
+  supplier        User?            @relation("SupplierOrders", fields: [supplierId], references: [id], onDelete: SetNull)
+  deliveryAddress Address          @relation(fields: [deliveryAddressId], references: [id])
+  orderItems      OrderItem[]
+  delivery        Delivery?
+  payments        Payment[]
+  review          Review?
+  promoCodeUsages PromoCodeUsage[]
+
+  @@index([customerId])
+  @@index([supplierId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Int      // Price at time of order in FCFA
+  createdAt DateTime @default(now())
+
+  // Relations
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+model Delivery {
+  id              String   @id @default(uuid())
+  orderId         String   @unique
+  agentId         String?
+  assignedAt      DateTime?
+  pickedUpAt      DateTime?
+  deliveredAt     DateTime?
+  estimatedTime   DateTime?
+  actualLocation  String?  // GPS coordinates or address
+  notes           String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  agent           User?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([agentId])
+  @@map("deliveries")
+}
+
+model Address {
+  id          String   @id @default(uuid())
+  userId      String
+  label       String   // Home, Office, etc.
+  street      String
+  city        String
+  region      String
+  postalCode  String?
+  landmark    String?
+  phone       String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders      Order[]
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  orderId         String
+  amount          Int           // Amount in FCFA
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+  transactionId   String?
+  reference       String?
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  orderId    String   @unique
+  customerId String
+  rating     Int      // 1-5 stars
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer   User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("reviews")
+}
+
+model PromoCode {
+  id             String       @id @default(uuid())
+  code           String       @unique
+  discountType   DiscountType
+  discountValue  Int          // Percentage or fixed amount in FCFA
+  minOrderAmount Int          @default(0)
+  maxDiscount    Int?         // Max discount for percentage type
+  validFrom      DateTime     @default(now())
+  validUntil     DateTime?
+  usageLimit     Int?         // Null = unlimited
+  usedCount      Int          @default(0)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // Relations
+  usages         PromoCodeUsage[]
+
+  @@map("promo_codes")
+}
+
+model PromoCodeUsage {
+  id             String    @id @default(uuid())
+  promoCodeId    String
+  customerId     String
+  orderId        String
+  discountAmount Int       // Actual discount applied in FCFA
+  createdAt      DateTime  @default(now())
+
+  // Relations
+  promoCode      PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  customer       User      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([promoCodeId])
+  @@index([customerId])
+  @@index([orderId])
+  @@map("promo_code_usages")
+}

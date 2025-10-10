@@ -1,0 +1,179 @@
+=================================================================
+GAS BOTTLE BRANDS IN CAMEROON - IMPLEMENTATION GUIDE
+=================================================================
+
+SUPPORTED BRANDS:
+-----------------
+1. TRADEX - Premium quality gas bottles
+2. TOTAL - Trusted international brand
+3. OILIBYA - Quality assured gas bottles
+4. CAMGAZ - Local trusted Cameroonian brand
+5. SCTM - Reliable choice for gas supply
+6. UNIVERSAL - For exchange bottles (brand agnostic)
+
+PRODUCT STRUCTURE:
+------------------
+Each product now includes:
+- id: Unique identifier
+- name: Product name
+- brand: Brand name (TRADEX, TOTAL, OILIBYA, CAMGAZ, SCTM, UNIVERSAL)
+- type: FULL_BOTTLE or EMPTY_BOTTLE_EXCHANGE
+- size: 6kg, 12kg, 13kg, 15kg, 35kg, 38kg
+- price: Price in FCFA
+- description: Product description
+- imageUrl: Path to product image
+- isActive: Product availability status
+
+PRICING BY SIZE:
+----------------
+Full Bottles (all brands):
+- 6kg:  13,500 FCFA
+- 13kg: 24,500 FCFA
+- 35kg: 63,500 FCFA
+
+Exchange Bottles (universal):
+- 6kg:  3,500 FCFA
+- 12kg: 6,500 FCFA
+- 15kg: 7,800 FCFA
+- 38kg: 19,700 FCFA
+
+IMAGE UPLOAD SYSTEM:
+--------------------
+
+1. UPLOAD ENDPOINT:
+   POST /api/upload/product-image
+   Headers: Authorization: Bearer <admin_token>
+   Body: multipart/form-data with 'image' field
+   
+   Example using curl:
+   curl -X POST http://localhost:3000/api/upload/product-image \
+     -H "Authorization: Bearer YOUR_TOKEN" \
+     -F "image=@/path/to/image.jpg"
+
+2. SUPPORTED FORMATS:
+   - JPEG (.jpg, .jpeg)
+   - PNG (.png)
+   - GIF (.gif)
+   - WebP (.webp)
+   
+3. FILE SIZE LIMIT: 5MB
+
+4. IMAGE STORAGE:
+   - Location: public/uploads/products/
+   - Naming: product-{timestamp}-{random}.{ext}
+   - Access URL: http://localhost:3000/uploads/products/{filename}
+
+5. DELETE ENDPOINT:
+   DELETE /api/upload/product-image/:filename
+   Headers: Authorization: Bearer <admin_token>
+
+API ENDPOINTS FOR BRANDS:
+--------------------------
+
+1. GET PRODUCTS WITH BRAND FILTER:
+   GET /api/customer/products?brand=TRADEX
+   GET /api/customer/products?brand=TOTAL&size=6kg
+   GET /api/customer/products?type=FULL_BOTTLE&brand=CAMGAZ
+
+   Response includes:
+   - products: Array of all products
+   - groupedByBrand: Products grouped by brand
+   - brands: List of available brands
+
+2. CREATE PRODUCT WITH BRAND (Admin):
+   POST /api/admin/products
+   {
+     "name": "TRADEX Full Gas Bottle 6kg",
+     "brand": "TRADEX",
+     "type": "FULL_BOTTLE",
+     "size": "6kg",
+     "price": 13500,
+     "description": "Premium quality gas bottle",
+     "imageUrl": "/uploads/products/product-123456.jpg"
+   }
+
+3. UPDATE PRODUCT IMAGE (Admin):
+   PUT /api/admin/products/:id
+   {
+     "imageUrl": "/uploads/products/new-image.jpg"
+   }
+
+WORKFLOW FOR ADDING PRODUCT IMAGES:
+------------------------------------
+
+Step 1: Upload Image
+POST /api/upload/product-image
+Response: { "imageUrl": "/uploads/products/product-123.jpg" }
+
+Step 2: Create/Update Product with Image URL
+POST /api/admin/products
+{
+  "name": "TRADEX 6kg",
+  "brand": "TRADEX",
+  "imageUrl": "/uploads/products/product-123.jpg",
+  ...
+}
+
+RECOMMENDED IMAGE SPECIFICATIONS:
+----------------------------------
+- Resolution: 800x800 pixels (square)
+- Format: JPEG or PNG
+- Background: White or transparent
+- File size: Under 500KB for optimal loading
+- Show: Clear view of the gas bottle with brand logo visible
+
+SAMPLE PRODUCT IDS IN DATABASE:
+--------------------------------
+Full Bottles:
+- tradex-full-6kg
+- tradex-full-13kg
+- tradex-full-35kg
+- total-full-6kg
+- total-full-13kg
+- oilibya-full-6kg
+- oilibya-full-13kg
+- camgaz-full-6kg
+- camgaz-full-13kg
+- sctm-full-6kg
+- sctm-full-13kg
+
+Exchange Bottles:
+- exchange-6kg
+- exchange-12kg
+- exchange-15kg
+- exchange-38kg
+
+DATABASE MIGRATION REQUIRED:
+-----------------------------
+After updating schema, run:
+1. npm run prisma:generate
+2. npm run prisma:migrate
+3. npm run seed
+
+The seed will create all products with placeholder image URLs.
+You can then upload real images and update products.
+
+TESTING IMAGE UPLOAD:
+----------------------
+1. Start server: npm run dev
+2. Login as admin to get token
+3. Upload image:
+   curl -X POST http://localhost:3000/api/upload/product-image \
+     -H "Authorization: Bearer TOKEN" \
+     -F "image=@image.jpg"
+4. Use returned imageUrl in product creation/update
+
+FRONTEND INTEGRATION:
+---------------------
+When building frontend:
+1. Display products grouped by brand
+2. Show brand logos alongside product images
+3. Filter products by brand in UI
+4. Display product images from imageUrl field
+5. Full image URL: http://localhost:3000{imageUrl}
+
+Example:
+<img src="http://localhost:3000/uploads/products/product-123.jpg" 
+     alt="TRADEX 6kg Gas Bottle" />
+
+=================================================================
